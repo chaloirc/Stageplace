@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "StageSpace Studio",
+  "short_name": "StageSpace",
+  "description": "Creatieve 3D-werkruimte voor theatermakers",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#10141c",
+  "theme_color": "#11151d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

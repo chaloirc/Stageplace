@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#11151d"><meta name="description" content="StageSpace – creatieve 3D-werkruimte voor theatermakers"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><title>StageSpace Studio</title>
+<style>
+:root{--bg:#10141c;--panel:#1a202b;--panel2:#222b38;--line:#354253;--txt:#eef3f8;--muted:#9eacbc;--accent:#f0b65a;--blue:#77b7ef}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:40px}button:active{transform:scale(.98)}button.primary{background:var(--accent);color:#171717;border-color:var(--accent);font-weight:700}button.active{outline:2px solid var(--accent)}button.danger{color:#ff9b9b}
+#app{height:100dvh;display:grid;grid-template-rows:54px 42px minmax(0,1fr) auto auto;min-height:0}
+header{display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--line);background:#141a23;z-index:3}
+.brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--accent)}.spacer{flex:1}.status{font-size:11px;color:var(--muted)}
+#main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 290px}
+#viewport{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 40%,#293646,#10141c 75%);overflow:hidden;touch-action:none}
+#stageCanvas{width:100%;height:100%;display:block;touch-action:none}
+#overlay{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:70%;pointer-events:none}
+.chip{background:#121923dd;border:1px solid #48596d;border-radius:20px;padding:6px 9px;font-size:11px;color:#dce7f1}
+#hint{position:absolute;bottom:10px;left:10px;background:#101722d9;padding:7px 10px;border-radius:8px;color:#b9c6d4;font-size:11px;pointer-events:none}\n#moveControls{position:absolute;right:10px;top:10px;display:flex;gap:6px}#moveControls button{background:#121923eF;font-size:11px;padding:7px 10px;min-height:34px}#moveControls button.active{border-color:var(--accent);color:var(--accent)}
+#side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px;min-height:0}
+.panel-title{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:4px 0 10px}
+.toolgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.toolgrid button{font-size:12px;padding:8px 5px}
+.section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.field{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:8px;margin:8px 0;color:#c5d0dc;font-size:12px}
+input[type=number],input[type=text],select{width:100%;background:#111821;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px;min-width:0}
+input[type=color]{width:100%;height:34px;background:#111821;border:1px solid var(--line);border-radius:8px}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+#bottom{background:#151b25;border-top:1px solid var(--line);padding:9px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.transport{display:flex;gap:6px}.transport button{min-width:42px;padding:8px}
+#timelineWrap{min-width:0}.timelineTop{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+#track{height:7px;background:#303b49;border-radius:6px;position:relative;overflow:hidden}#progress{height:100%;width:0;background:var(--accent)}
+#mobileTools{display:none}
+#modebar{display:flex;align-items:center;gap:7px;padding:5px 12px;background:#171e28;border-bottom:1px solid var(--line);z-index:2}
+#modebar button{min-height:32px;padding:6px 13px;font-size:12px;border-radius:8px}
+#modebar button.active{background:var(--accent);color:#171717;border-color:var(--accent);font-weight:700}
+.mode-hidden{display:none!important}
+#presentExit{display:none;position:absolute;z-index:10;top:12px;right:12px;background:#111923dd}
+body.present #presentExit{display:block}
+body.present header,body.present #modebar,body.present #side,body.present #mobileTools,body.present #bottom{display:none!important}
+body.present #app{display:block}body.present #main{display:block;height:100dvh}body.present #viewport{height:100dvh}
+#fileAudio{display:none}
+@media(max-width:760px){#app{grid-template-rows:50px 40px minmax(0,1fr) auto auto}#modebar{padding:4px 8px;gap:5px}#modebar button{flex:1;padding:5px 4px;font-size:11px}#moveControls{top:auto;bottom:42px;right:9px}#moveControls button{min-height:38px;padding:8px 11px} 
+#app{grid-template-rows:50px 1fr auto}
+#main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+#side{display:none;position:absolute;z-index:5;right:0;top:50px;bottom:104px;width:min(88vw,340px);box-shadow:-12px 0 35px #0009;border-left:1px solid var(--line)}
+#side.open{display:block}
+#mobileTools{display:flex;gap:6px;overflow-x:auto;padding:7px;background:#171e28;border-top:1px solid var(--line);scrollbar-width:none}
+#mobileTools button{white-space:nowrap;flex:0 0 auto;font-size:12px;min-height:38px}
+#bottom{grid-template-columns:auto minmax(0,1fr);gap:8px;padding:7px 9px;min-height:68px}
+#bottom .saveActions{display:none}
+#overlay{max-width:85%}#hint{bottom:8px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">STAGE<span>SPACE</span></div><div class="status" id="status">3D THEATER STUDIO</div><div class="spacer"></div><button id="panelBtn">Instellingen</button><button id="saveBtn" class="primary">Opslaan</button></header>
+<nav id="modebar" aria-label="Werkmodus"><button data-mode="design" class="active">1 · Ontwerpen</button><button data-mode="direct">2 · Regisseren</button><button data-mode="present">3 · Presenteren</button></nav>
+<main id="main">
+<section id="viewport"><canvas id="stageCanvas"></canvas><button id="presentExit">← Terug naar werkruimte</button><div id="overlay"><span class="chip" id="stageLabel">12 × 10 × 8 m</span><span class="chip" id="objectLabel">Geen selectie</span><span class="chip" id="moveModeLabel">Verplaatsen: vloer</span></div><div id="moveControls"><button id="floorMode" class="active">↔ Vloer</button><button id="heightMode">↕ Hoogte</button></div><div id="hint">Tik om te selecteren · sleep om te verplaatsen · twee vingers om te kijken</div></section>
+<aside id="side">
+<div class="panel-title" id="addTitle">Objecten toevoegen</div><div class="toolgrid">
+<button data-add="dancer">＋ Danser</button><button data-add="group">＋ Groep</button>
+<button data-add="spot">＋ Spot</button><button data-add="wash">＋ Wash</button>
+<button data-add="cube">＋ Kubus</button><button data-add="platform">＋ Platform</button>
+<button data-add="wall">＋ Wand / doek</button><button data-add="bar">＋ LED-balk</button>
+</div>
+<div class="section" id="stageSection"><div class="panel-title">Podiumafmetingen (meter)</div><div style="font-size:11px;color:var(--muted);margin:-4px 0 8px">Pas de speelruimte aan. Je objecten blijven behouden.</div>
+<label class="field">Breedte <input id="stageW" type="number" min="2" max="40" step=".5" value="12"></label>
+<label class="field">Diepte <input id="stageD" type="number" min="2" max="40" step=".5" value="10"></label>
+<label class="field">Hoogte <input id="stageH" type="number" min="2" max="30" step=".5" value="8"></label><button id="applyStage" class="primary" style="width:100%">Pas podium aan</button>
+</div>
+<div class="section" id="objectSection"><div class="panel-title">Geselecteerd object</div><div id="emptyProps" style="color:var(--muted);font-size:12px">Selecteer een object in de ruimte.</div>
+<div id="props" hidden>
+<label class="field">Naam <input id="objName" type="text"></label>
+<label class="field">X positie <input id="objX" type="number" step=".1"></label>
+<label class="field">Hoogte (Y) <input id="objY" type="number" step=".1"></label><div style="font-size:10px;color:var(--muted);margin:-3px 0 8px">Gebruik ↕ Hoogte boven het podium om een object omhoog of omlaag te slepen.</div>
+<label class="field">Z positie <input id="objZ" type="number" step=".1"></label>
+<label class="field">Rotatie <input id="objRot" type="number" step="5"></label>
+<label class="field">Schaal <input id="objScale" type="number" min=".1" max="8" step=".1"></label>
+<label class="field">Kleur <input id="objColor" type="color"></label>
+<div class="row"><button id="duplicateBtn">Dupliceer</button><button id="deleteBtn" class="danger">Verwijder</button></div>
+</div></div>
+<div class="section" id="viewSection"><div class="panel-title">Camerastandpunt</div><div class="row"><button data-view="free">3D</button><button data-view="front">Voor</button><button data-view="top">Boven</button></div><div class="row" style="margin-top:7px"><button data-view="side">Zij</button><button id="resetView">Reset camera</button></div></div>
+<div class="section" id="musicSection"><div class="panel-title">Muziek</div><button id="audioBtn" style="width:100%">Kies muziekbestand</button><div id="audioName" style="font-size:11px;color:var(--muted);margin:7px 0">Geen muziek geladen</div><audio id="audio" controls style="width:100%;height:36px"></audio><input id="fileAudio" type="file" accept="audio/*"></div>
+<div class="section" id="projectSection"><div class="panel-title">Project</div><div class="row"><button id="exportBtn">Exporteer</button><button id="importBtn">Importeer</button><input id="fileProject" type="file" accept=".json,application/json" hidden></div></div>
+</aside>
+</main>
+<nav id="mobileTools"><button data-add="dancer">＋ Danser</button><button data-add="spot">＋ Spot</button><button data-add="wash">＋ Wash</button><button data-add="cube">＋ Kubus</button><button data-add="platform">＋ Platform</button><button data-add="wall">＋ Doek</button><button id="mobilePanel">Eigenschappen</button></nav>
+<footer id="bottom"><div class="transport"><button id="rewind">↺</button><button id="record">●</button><button id="play">▶</button><button id="stop">■</button></div><div id="timelineWrap"><div class="timelineTop"><span id="timeLabel">00:00.0</span><span id="durationLabel">Opname: 0.0 s</span></div><div id="track"><div id="progress"></div></div><input id="scrub" type="range" min="0" max="1000" value="0"></div><div class="saveActions"><button id="exportBottom">Export</button></div></footer>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const canvas=document.querySelector('#stageCanvas'), viewport=document.querySelector('#viewport');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#18212c');
+const camera=new THREE.PerspectiveCamera(45,1,.1,200);camera.position.set(13,11,16);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,1,0);
+scene.add(new THREE.HemisphereLight(0xbdd8ff,0x26303b,2));
+const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-5,12,8);key.castShadow=true;scene.add(key);
+const stageGroup=new THREE.Group();scene.add(stageGroup);const objectGroup=new THREE.Group();scene.add(objectGroup);
+let W=12,D=10,H=8, selected=null, objects=[], recording=false, playing=false, recordStart=0, frames=[], playStart=0, playIndex=0, lastCapture=0, duration=0;
+const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), hit=new THREE.Vector3();
+let drag=null, pointerDown=null, moveMode="floor", lastDragY=0;
+function stageBuild(){while(stageGroup.children.length)stageGroup.remove(stageGroup.children[0]);const floor=new THREE.Mesh(new THREE.BoxGeometry(W,.12,D),new THREE.MeshStandardMaterial({color:'#3c4651',roughness:.88}));floor.position.y=-.12;floor.receiveShadow=true;stageGroup.add(floor);
+const grid=new THREE.GridHelper(Math.max(W,D),Math.max(8,Math.round(Math.max(W,D))),0x8493a4,0x596777);grid.position.y=-.05;stageGroup.add(grid);
+const edgeMat=new THREE.LineBasicMaterial({color:0xe7b968});const pts=[[-W/2,0,-D/2],[W/2,0,-D/2],[W/2,0,D/2],[-W/2,0,D/2],[-W/2,0,-D/2]].map(p=>new THREE.Vector3(...p));stageGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),edgeMat));
+const back=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),new THREE.MeshStandardMaterial({color:'#e4b45e'}));back.position.set(0,H,-D/2);stageGroup.add(back);
+const left=new THREE.Mesh(new THREE.BoxGeometry(.05,H,D),new THREE.MeshStandardMaterial({color:'#303c4b',transparent:true,opacity:.22}));left.position.set(-W/2,H/2,0);stageGroup.add(left);
+const right=left.clone();right.position.x=W/2;stageGroup.add(right);
+document.querySelector('#stageLabel').textContent=`${W} × ${D} × ${H} m`;
+}
+stageBuild();
+function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.65,metalness:.08})}
+function makeObject(type,name){let g=new THREE.Group(), color='#d5a45d';g.userData={type,name,color};
+if(type==='dancer'){const m=mat('#d6dbe2');const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.72,5,8),m);torso.position.y=1.15;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),mat('#e0b48d'));head.position.y=1.75;g.add(head);for(let x of [-.25,.25]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.75,8),m);leg.position.set(x,.42,0);g.add(leg);let arm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.7,8),m);arm.position.set(x*.0+Math.sign(x)*.34,1.25,0);arm.rotation.z=Math.sign(x)*-.35;g.add(arm)}color='#d6dbe2';}
+else if(type==='group'){for(let i=0;i<4;i++){const p=makeObject('dancer','Danser');p.position.set((i%2)*.9-.45,0,Math.floor(i/2)*.9-.45);g.add(p)}color='#d6dbe2';}
+else if(type==='spot'||type==='wash'){const body=new THREE.Mesh(new THREE.CylinderGeometry(.23,.32,.5,16),mat('#d8e0e8'));body.position.y=H-.7;g.add(body);const lamp=new THREE.Mesh(new THREE.ConeGeometry(type==='spot'?1.0:1.9,3,24,true),new THREE.MeshBasicMaterial({color:type==='spot'?'#f7dca6':'#b9d9ff',transparent:true,opacity:type==='spot'?.13:.09,side:THREE.DoubleSide,depthWrite:false}));lamp.position.y=H-2.4;lamp.rotation.x=Math.PI;g.add(lamp);color=type==='spot'?'#f7dca6':'#b9d9ff';}
+else if(type==='cube'){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat(color));m.position.y=.5;m.castShadow=true;g.add(m)}
+else if(type==='platform'){const m=new THREE.Mesh(new THREE.BoxGeometry(2,.35,1.5),mat('#8996a5'));m.position.y=.175;m.castShadow=true;g.add(m);color='#8996a5'}
+else if(type==='wall'){const m=new THREE.Mesh(new THREE.BoxGeometry(3,3,.12),new THREE.MeshStandardMaterial({color:'#7d8c9d',transparent:true,opacity:.72}));m.position.y=1.5;g.add(m);color='#7d8c9d'}
+else if(type==='bar'){const m=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.12),mat('#f2d28d'));m.position.y=H-.4;g.add(m);color='#f2d28d'}
+g.userData.color=color;g.position.set((Math.random()-.5)*W*.45,0,(Math.random()-.5)*D*.45);objectGroup.add(g);objects.push(g);select(g);return g}
+function select(o){selected=o;document.querySelector('#objectLabel').textContent=o?o.userData.name:'Geen selectie';document.querySelector('#emptyProps').hidden=!!o;document.querySelector('#props').hidden=!o;if(o){$('#objName').value=o.userData.name;$('#objX').value=o.position.x.toFixed(2);$('#objY').value=o.position.y.toFixed(2);$('#objZ').value=o.position.z.toFixed(2);$('#objRot').value=THREE.MathUtils.radToDeg(o.rotation.y).toFixed(0);$('#objScale').value=o.scale.x.toFixed(2);$('#objColor').value=toHex(o.userData.color||'#ffffff')} }
+const $=s=>document.querySelector(s);
+function toHex(c){try{return '#'+new THREE.Color(c).getHexString()}catch{return '#ffffff'}}
+function syncProps(){if(!selected)return;$('#objName').value=selected.userData.name;$('#objX').value=selected.position.x.toFixed(2);$('#objY').value=selected.position.y.toFixed(2);$('#objZ').value=selected.position.z.toFixed(2);$('#objRot').value=THREE.MathUtils.radToDeg(selected.rotation.y).toFixed(0)}
+function applyProps(){if(!selected)return;selected.userData.name=$('#objName').value;selected.position.set(+$('#objX').value||0,+$('#objY').value||0,+$('#objZ').value||0);selected.rotation.y=THREE.MathUtils.degToRad(+$('#objRot').value||0);const s=Math.max(.1,+$('#objScale').value||1);selected.scale.setScalar(s);selected.userData.color=$('#objColor').value;selected.traverse(c=>{if(c.isMesh&&c.material&&c.material.color&&c.geometry.type!=='CapsuleGeometry')c.material.color.set(selected.userData.color)});syncProps();$('#objectLabel').textContent=selected.userData.name}
+['objName','objX','objY','objZ','objRot','objScale','objColor'].forEach(id=>$('#'+id).addEventListener('change',applyProps));
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>makeObject(b.dataset.add,({dancer:'Danser',group:'Groep',spot:'Spot',wash:'Wash',cube:'Kubus',platform:'Platform',wall:'Doek / wand',bar:'LED-balk'})[b.dataset.add]));
+$('#applyStage').onclick=()=>{W=Math.max(2,+$('#stageW').value||12);D=Math.max(2,+$('#stageD').value||10);H=Math.max(2,+$('#stageH').value||8);stageBuild()};
+function resize(){const r=viewport.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(viewport);resize();
+function setView(v){controls.target.set(0,1,0);if(v==='top')camera.position.set(0,Math.max(W,D)*1.6,.01);else if(v==='front')camera.position.set(0,Math.max(H,W)*.35,Math.max(W,D)*1.8);else if(v==='side')camera.position.set(Math.max(W,D)*1.8,Math.max(H,D)*.35,0);else camera.position.set(13,11,16);controls.update()}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));$('#resetView').onclick=()=>setView('free');
+function chooseMoveMode(mode){moveMode=mode;$('#floorMode').classList.toggle('active',mode==='floor');$('#heightMode').classList.toggle('active',mode==='height');$('#moveModeLabel').textContent='Verplaatsen: '+(mode==='floor'?'vloer':'hoogte');$('#hint').textContent=mode==='floor'?'Sleep over de vloer om X/Z te verplaatsen':'Sleep omhoog of omlaag om de hoogte aan te passen';}
+$('#floorMode').onclick=()=>chooseMoveMode('floor');$('#heightMode').onclick=()=>chooseMoveMode('height');
+
+function setPointer(e){const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera)}
+canvas.addEventListener('pointerdown',e=>{pointerDown={x:e.clientX,y:e.clientY};setPointer(e);const hits=raycaster.intersectObjects(objectGroup.children,true);if(hits.length){let o=hits[0].object;while(o.parent!==objectGroup&&o.parent)o=o.parent;select(o);controls.enabled=false;drag={o,id:e.pointerId,startY:e.clientY,startHeight:o.position.y};canvas.setPointerCapture(e.pointerId)}});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;
+ if(moveMode==='height'){const delta=(drag.startY-e.clientY)*0.018;drag.o.position.y=THREE.MathUtils.clamp(drag.startHeight+delta,0,Math.max(0,H-0.1));}
+ else {setPointer(e);if(raycaster.ray.intersectPlane(plane,hit)){drag.o.position.x=THREE.MathUtils.clamp(hit.x,-W/2,W/2);drag.o.position.z=THREE.MathUtils.clamp(hit.z,-D/2,D/2);}}
+ syncProps();captureFrame()});
+function endDrag(){if(drag){drag=null;controls.enabled=true}}canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+canvas.addEventListener('click',e=>{if(pointerDown&&Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y)<5){setPointer(e);const h=raycaster.intersectObjects(objectGroup.children,true);if(!h.length)select(null)}});
+$('#duplicateBtn').onclick=()=>{if(!selected)return;const c=selected.clone(true);c.position.x+=.6;c.position.z+=.6;c.userData={...selected.userData,name:selected.userData.name+' kopie'};objectGroup.add(c);objects.push(c);select(c)};
+$('#deleteBtn').onclick=()=>{if(!selected)return;objectGroup.remove(selected);objects=objects.filter(o=>o!==selected);select(null)};
+$('#panelBtn').onclick=()=>$('#side').classList.toggle('open');$('#mobilePanel').onclick=()=>$('#side').classList.toggle('open');
+$('#audioBtn').onclick=()=>$('#fileAudio').click();$('#fileAudio').onchange=e=>{const f=e.target.files[0];if(f){$('#audio').src=URL.createObjectURL(f);$('#audioName').textContent=f.name}};
+function snapshot(t){return {t,items:objects.map(o=>({id:objects.indexOf(o),p:o.position.toArray(),r:o.rotation.y,s:o.scale.x}))}}
+function captureFrame(){if(!recording)return;const now=(performance.now()-recordStart)/1000;if(now-lastCapture<.04)return;frames.push(snapshot(now));lastCapture=now;duration=now;updateTimeline()}
+$('#record').onclick=()=>{if(recording){frames.push(snapshot((performance.now()-recordStart)/1000));duration=frames[frames.length-1].t;recording=false;$('#record').classList.remove('active');$('#status').textContent='Opname gestopt';updateTimeline();return}frames=[];duration=0;recordStart=performance.now();lastCapture=0;recording=true;$('#record').classList.add('active');$('#status').textContent='● OPname actief · verplaats objecten';frames.push(snapshot(0));updateTimeline()};
+function applySnapshot(a,b,k){if(!a)return;for(const it of a.items){const o=objects[it.id];if(!o)continue;const jt=b?.items.find(x=>x.id===it.id)||it;o.position.fromArray(it.p.map((v,i)=>THREE.MathUtils.lerp(v,jt.p[i],k)));o.rotation.y=THREE.MathUtils.lerp(it.r,jt.r,k);o.scale.setScalar(THREE.MathUtils.lerp(it.s,jt.s,k))}}
+function seek(t){if(!frames.length)return;let i=0;while(i<frames.length-1&&frames[i+1].t<t)i++;const a=frames[i],b=frames[Math.min(i+1,frames.length-1)],k=b.t===a.t?0:THREE.MathUtils.clamp((t-a.t)/(b.t-a.t),0,1);applySnapshot(a,b,k);$('#timeLabel').textContent=fmt(t);$('#progress').style.width=(duration?100*t/duration:0)+'%';$('#scrub').value=duration?1000*t/duration:0}
+function fmt(t){return '00:'+t.toFixed(1).padStart(4,'0')}
+function updateTimeline(){$('#durationLabel').textContent='Opname: '+duration.toFixed(1)+' s';$('#timeLabel').textContent=fmt(duration);$('#progress').style.width='100%'}
+$('#play').onclick=()=>{if(!frames.length)return;playing=true;playStart=performance.now();playIndex=0;const audio=$('#audio');if(audio.src){audio.currentTime=0;audio.play().catch(()=>{});}$('#status').textContent='Afspelen'};
+$('#stop').onclick=()=>{playing=false;$('#audio').pause();$('#audio').currentTime=0;seek(0);$('#status').textContent='Klaar'};$('#rewind').onclick=()=>{playing=false;$('#audio').pause();seek(0)};
+$('#scrub').oninput=e=>{playing=false;seek(duration*(+e.target.value/1000))};
+function saveProject(){return {version:2,stage:{W,D,H},objects:objects.map(o=>({type:o.userData.type,name:o.userData.name,color:o.userData.color,p:o.position.toArray(),r:o.rotation.y,s:o.scale.x})),frames,duration}}
+function download(data,name,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function exportProject(){download(JSON.stringify(saveProject(),null,2),'stagespace-project.json','application/json')}
+$('#saveBtn').onclick=exportProject;$('#exportBtn').onclick=exportProject;$('#exportBottom').onclick=exportProject;
+$('#importBtn').onclick=()=>$('#fileProject').click();$('#fileProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());W=data.stage.W;D=data.stage.D;H=data.stage.H;$('#stageW').value=W;$('#stageD').value=D;$('#stageH').value=H;stageBuild();objectGroup.clear();objects=[];for(const x of data.objects){const o=makeObject(x.type,x.name);o.userData.color=x.color;o.position.fromArray(x.p);o.rotation.y=x.r;o.scale.setScalar(x.s)}frames=data.frames||[];duration=data.duration||0;updateTimeline();select(null)}catch(err){alert('Project kon niet worden geopend: '+err.message)}};
+function animate(now){requestAnimationFrame(animate);controls.update();if(playing&&frames.length){const t=(now-playStart)/1000;if(t>duration){playing=false;seek(duration)}else seek(t)}renderer.render(scene,camera)}requestAnimationFrame(animate);
+window.addEventListener('keydown',e=>{if(e.key==='Delete')$('#deleteBtn').click();if(e.key==='Escape'){select(null);$('#side').classList.remove('open')}});
+// Werkmodi: toon alleen de bediening die op dat moment nodig is.
+const modeButtons=[...document.querySelectorAll('[data-mode]')];
+function setMode(mode){
+  document.body.classList.toggle('present',mode==='present');
+  modeButtons.forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+  const design=['addTitle','stageSection','objectSection','viewSection'];
+  const direct=['musicSection','projectSection'];
+  [...design,...direct].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle('mode-hidden',mode==='design'?!design.includes(id):mode==='direct'?!direct.includes(id):true)});
+  document.getElementById('bottom').classList.toggle('mode-hidden',mode==='design');
+  document.getElementById('mobileTools').classList.toggle('mode-hidden',mode!=='design');
+  if(mode==='direct'){document.getElementById('side').classList.add('open');document.getElementById('status').textContent='REGISSEREN · opname, muziek en afspelen'}
+  else if(mode==='design'){document.getElementById('side').classList.remove('open');document.getElementById('status').textContent='ONTWERPEN · bouw je speelruimte'}
+  else {document.getElementById('status').textContent='PRESENTATIE · vrije 3D-weergave';setTimeout(resize,80)}
+  setTimeout(resize,80);
+}
+modeButtons.forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.getElementById('presentExit').onclick=()=>setMode('design');
+// Zorg dat een opname ook de laatste beweging bewaart wanneer de gebruiker stopt.
+const originalRecord=document.getElementById('record').onclick;
+// Camera passend op het volledige podium zetten bij de eerste presentatie.
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
