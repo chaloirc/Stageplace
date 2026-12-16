@@ -89,6 +89,13 @@ body.present #app{display:block}body.present #main{display:block;height:100dvh}b
 <nav id="mobileTools"><button data-add="dancer">＋ Danser</button><button data-add="spot">＋ Spot</button><button data-add="wash">＋ Wash</button><button data-add="cube">＋ Kubus</button><button data-add="platform">＋ Platform</button><button data-add="wall">＋ Doek</button><button id="mobilePanel">Eigenschappen</button></nav>
 <footer id="bottom"><div class="transport"><button id="rewind">↺</button><button id="record">●</button><button id="play">▶</button><button id="stop">■</button></div><div id="timelineWrap"><div class="timelineTop"><span id="timeLabel">00:00.0</span><span id="durationLabel">Opname: 0.0 s</span></div><div id="track"><div id="progress"></div></div><input id="scrub" type="range" min="0" max="1000" value="0"></div><div class="saveActions"><button id="exportBottom">Export</button></div></footer>
 </div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
