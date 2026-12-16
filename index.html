@@ -15,8 +15,10 @@ header{display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px
 #stageCanvas{width:100%;height:100%;display:block;touch-action:none}
 #overlay{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:70%;pointer-events:none}
 .chip{background:#121923dd;border:1px solid #48596d;border-radius:20px;padding:6px 9px;font-size:11px;color:#dce7f1}
-#hint{position:absolute;bottom:10px;left:10px;background:#101722d9;padding:7px 10px;border-radius:8px;color:#b9c6d4;font-size:11px;pointer-events:none}\n#moveControls{position:absolute;right:10px;top:10px;display:flex;gap:6px}#moveControls button{background:#121923eF;font-size:11px;padding:7px 10px;min-height:34px}#moveControls button.active{border-color:var(--accent);color:var(--accent)}
-#side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px;min-height:0}
+#hint{position:absolute;bottom:10px;left:10px;background:#101722d9;padding:7px 10px;border-radius:8px;color:#b9c6d4;font-size:11px;pointer-events:none}
+#moveControls{position:absolute;right:10px;top:10px;display:flex;gap:6px}#moveControls button{background:#121923eF;font-size:11px;padding:7px 10px;min-height:34px}#moveControls button.active{border-color:var(--accent);color:var(--accent)}
+#selectionActions{position:absolute;top:52px;left:10px;display:flex;gap:6px;z-index:4}#selectionActions button{font-size:11px;min-height:34px;padding:6px 9px;background:#111923ed}#hazeToggle{position:absolute;right:10px;top:54px;background:#111923dd;border:1px solid var(--line);border-radius:20px;padding:7px 10px;font-size:11px;color:#dce7f1}#hazeToggle input{accent-color:var(--accent);vertical-align:middle}.hintText{font-size:10px;line-height:1.45;color:var(--muted);margin:8px 0}.section[hidden]{display:none!important}
+#side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px;min-height:0}#side .toolgrid button{min-height:44px}#side .section{padding-bottom:4px}
 .panel-title{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:4px 0 10px}
 .toolgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.toolgrid button{font-size:12px;padding:8px 5px}
 .section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
@@ -48,7 +50,7 @@ body.present #app{display:block}body.present #main{display:block;height:100dvh}b
 #mobileTools button{white-space:nowrap;flex:0 0 auto;font-size:12px;min-height:38px}
 #bottom{grid-template-columns:auto minmax(0,1fr);gap:8px;padding:7px 9px;min-height:68px}
 #bottom .saveActions{display:none}
-#overlay{max-width:85%}#hint{bottom:8px}
+#overlay{max-width:85%}#hint{bottom:8px}#selectionActions{top:48px}#hazeToggle{top:88px;right:8px}
 }
 </style>
 </head>
@@ -57,13 +59,16 @@ body.present #app{display:block}body.present #main{display:block;height:100dvh}b
 <header><div class="brand">STAGE<span>SPACE</span></div><div class="status" id="status">3D THEATER STUDIO</div><div class="spacer"></div><button id="panelBtn">Instellingen</button><button id="saveBtn" class="primary">Opslaan</button></header>
 <nav id="modebar" aria-label="Werkmodus"><button data-mode="design" class="active">1 · Ontwerpen</button><button data-mode="direct">2 · Regisseren</button><button data-mode="present">3 · Presenteren</button></nav>
 <main id="main">
-<section id="viewport"><canvas id="stageCanvas"></canvas><button id="presentExit">← Terug naar werkruimte</button><div id="overlay"><span class="chip" id="stageLabel">12 × 10 × 8 m</span><span class="chip" id="objectLabel">Geen selectie</span><span class="chip" id="moveModeLabel">Verplaatsen: vloer</span></div><div id="moveControls"><button id="floorMode" class="active">↔ Vloer</button><button id="heightMode">↕ Hoogte</button></div><div id="hint">Tik om te selecteren · sleep om te verplaatsen · twee vingers om te kijken</div></section>
+<section id="viewport"><canvas id="stageCanvas"></canvas><button id="presentExit">← Terug naar werkruimte</button><div id="overlay"><span class="chip" id="stageLabel">12 × 10 × 8 m</span><span class="chip" id="objectLabel">Geen selectie</span><span class="chip" id="moveModeLabel">Verplaatsen: vloer</span></div><div id="moveControls"><button id="floorMode" class="active">↔ Vloer</button><button id="heightMode">↕ Hoogte</button></div><div id="selectionActions" hidden><button id="quickProps">Eigenschappen</button><button id="quickDuplicate">Kopieer</button><button id="quickDelete" class="danger">Verwijder</button></div><label id="hazeToggle"><input id="haze" type="checkbox"> Haze / zichtbare lichtbundels</label><div id="hint">Tik om te selecteren · sleep om te verplaatsen · twee vingers om te kijken</div></section>
 <aside id="side">
 <div class="panel-title" id="addTitle">Objecten toevoegen</div><div class="toolgrid">
 <button data-add="dancer">＋ Danser</button><button data-add="group">＋ Groep</button>
-<button data-add="spot">＋ Spot</button><button data-add="wash">＋ Wash</button>
+<button data-add="spot">＋ Profielspot</button><button data-add="fresnel">＋ Fresnel</button>
+<button data-add="wash">＋ Wash</button><button data-add="floorSpot">＋ Vloerspot</button>
+<button data-add="tower">＋ Lichttoren</button><button data-add="moving">＋ Moving head</button>
+<button data-add="bar">＋ LED-balk</button>
 <button data-add="cube">＋ Kubus</button><button data-add="platform">＋ Platform</button>
-<button data-add="wall">＋ Wand / doek</button><button data-add="bar">＋ LED-balk</button>
+<button data-add="wall">＋ Wand / doek</button>
 </div>
 <div class="section" id="stageSection"><div class="panel-title">Podiumafmetingen (meter)</div><div style="font-size:11px;color:var(--muted);margin:-4px 0 8px">Pas de speelruimte aan. Je objecten blijven behouden.</div>
 <label class="field">Breedte <input id="stageW" type="number" min="2" max="40" step=".5" value="12"></label>
@@ -79,6 +84,21 @@ body.present #app{display:block}body.present #main{display:block;height:100dvh}b
 <label class="field">Rotatie <input id="objRot" type="number" step="5"></label>
 <label class="field">Schaal <input id="objScale" type="number" min=".1" max="8" step=".1"></label>
 <label class="field">Kleur <input id="objColor" type="color"></label>
+<div id="lightProps" class="section" hidden>
+<div class="panel-title">Lichtinstellingen</div>
+<label class="field">Lichtsterkte <input id="lightPower" type="range" min="0" max="50000" step="100" value="16000"></label>
+<div class="field"><span id="powerReadout">1400 lm (indicatief)</span><span></span></div>
+<label class="field">Bundelhoek <input id="lightAngle" type="range" min="5" max="90" step="1" value="28"></label>
+<div class="field"><span id="angleReadout">28°</span><span></span></div>
+<label class="field">Rand / softheid <input id="lightSoft" type="range" min="0" max="100" step="1" value="35"></label>
+<label class="field">Richtpunt X <input id="aimX" type="number" step=".1" value="0"></label>
+<label class="field">Richtpunt Y <input id="aimY" type="number" step=".1" value="0"></label>
+<label class="field">Richtpunt Z <input id="aimZ" type="number" step=".1" value="0"></label>
+<label class="field">Kleurtemperatuur <select id="lightTemp"><option value="3200">3200 K · warm</option><option value="4000">4000 K · neutraal</option><option value="5600">5600 K · daglicht</option><option value="6500">6500 K · koel</option><option value="custom">Eigen kleur</option></select></label>
+<label class="field">Kleur <input id="lightColor" type="color" value="#fff0d6"></label>
+<label class="field">Schaduw <select id="lightShadow"><option value="on">Aan (zwaarder)</option><option value="off">Uit (sneller)</option></select></label>
+<div class="hintText">Lichtsterkte is een visuele schatting. Voor echte armatuurdata zijn later fixtureprofielen nodig.</div>
+</div>
 <div class="row"><button id="duplicateBtn">Dupliceer</button><button id="deleteBtn" class="danger">Verwijder</button></div>
 </div></div>
 <div class="section" id="viewSection"><div class="panel-title">Camerastandpunt</div><div class="row"><button data-view="free">3D</button><button data-view="front">Voor</button><button data-view="top">Boven</button></div><div class="row" style="margin-top:7px"><button data-view="side">Zij</button><button id="resetView">Reset camera</button></div></div>
@@ -86,26 +106,23 @@ body.present #app{display:block}body.present #main{display:block;height:100dvh}b
 <div class="section" id="projectSection"><div class="panel-title">Project</div><div class="row"><button id="exportBtn">Exporteer</button><button id="importBtn">Importeer</button><input id="fileProject" type="file" accept=".json,application/json" hidden></div></div>
 </aside>
 </main>
-<nav id="mobileTools"><button data-add="dancer">＋ Danser</button><button data-add="spot">＋ Spot</button><button data-add="wash">＋ Wash</button><button data-add="cube">＋ Kubus</button><button data-add="platform">＋ Platform</button><button data-add="wall">＋ Doek</button><button id="mobilePanel">Eigenschappen</button></nav>
+<nav id="mobileTools"><button data-add="dancer">＋ Danser</button><button data-add="spot">＋ Profielspot</button><button data-add="fresnel">＋ Fresnel</button>
+<button data-add="wash">＋ Wash</button><button data-add="floorSpot">＋ Vloerspot</button>
+<button data-add="tower">＋ Lichttoren</button><button data-add="moving">＋ Moving head</button>
+<button data-add="bar">＋ LED-balk</button><button data-add="cube">＋ Kubus</button><button data-add="platform">＋ Platform</button><button data-add="wall">＋ Doek</button><button id="mobilePanel">Eigenschappen</button></nav>
 <footer id="bottom"><div class="transport"><button id="rewind">↺</button><button id="record">●</button><button id="play">▶</button><button id="stop">■</button></div><div id="timelineWrap"><div class="timelineTop"><span id="timeLabel">00:00.0</span><span id="durationLabel">Opname: 0.0 s</span></div><div id="track"><div id="progress"></div></div><input id="scrub" type="range" min="0" max="1000" value="0"></div><div class="saveActions"><button id="exportBottom">Export</button></div></footer>
 </div>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-  }
-}
-</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const canvas=document.querySelector('#stageCanvas'), viewport=document.querySelector('#viewport');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#18212c');
 const camera=new THREE.PerspectiveCamera(45,1,.1,200);camera.position.set(13,11,16);
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,1,0);
-scene.add(new THREE.HemisphereLight(0xbdd8ff,0x26303b,2));
-const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-5,12,8);key.castShadow=true;scene.add(key);
+const ambient=new THREE.HemisphereLight(0x9db6d2,0x151923,.38);scene.add(ambient);
+const fill=new THREE.DirectionalLight(0x9fb8d8,.22);fill.position.set(-5,12,8);scene.add(fill);
+const hazeGroup=new THREE.Group();scene.add(hazeGroup);
 const stageGroup=new THREE.Group();scene.add(stageGroup);const objectGroup=new THREE.Group();scene.add(objectGroup);
 let W=12,D=10,H=8, selected=null, objects=[], recording=false, playing=false, recordStart=0, frames=[], playStart=0, playIndex=0, lastCapture=0, duration=0;
 const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), hit=new THREE.Vector3();
@@ -120,22 +137,54 @@ document.querySelector('#stageLabel').textContent=`${W} × ${D} × ${H} m`;
 }
 stageBuild();
 function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.65,metalness:.08})}
+function kelvinColor(k){if(k<=3200)return '#ffd1a1';if(k<=4000)return '#ffe4c2';if(k<=5600)return '#fff4e5';return '#e4efff'}
+function addFixtureLight(g,opts={}){
+ const color=opts.color||'#fff0d6',power=opts.power||1400,angle=THREE.MathUtils.degToRad(opts.angle||28);
+ const light=new THREE.SpotLight(color,power,opts.distance||0,angle,opts.soft??.35,2);
+ light.position.set(0,0,0);light.castShadow=opts.shadow!==false;light.shadow.mapSize.set(window.matchMedia('(max-width:760px)').matches?512:768,window.matchMedia('(max-width:760px)').matches?512:768);light.shadow.bias=-0.00015;light.shadow.normalBias=.025;light.shadow.camera.near=.15;light.shadow.camera.far=Math.max(H*2,20);
+ const target=new THREE.Object3D();scene.add(target);light.target=target;g.add(light);
+ const len=opts.beamLength||Math.max(H,6),rad=Math.tan(angle)*len;
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(0,rad,len,32,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.035,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));beam.position.y=-len/2;beam.visible=false;g.add(beam);
+ const record={light,target,beam,localTarget:new THREE.Vector3(opts.tx||0,opts.ty??0,opts.tz||0),baseColor:color,power,angle:opts.angle||28,soft:opts.soft??.35};
+ g.userData.fixtures=(g.userData.fixtures||[]);g.userData.fixtures.push(record);return record;
+}
+function refreshFixture(f){const len=Math.max(H,6),r=Math.tan(f.light.angle)*len;f.beam.geometry.dispose();f.beam.geometry=new THREE.CylinderGeometry(0,r,len,32,1,true);f.beam.position.set(f.light.position.x,f.light.position.y-len/2,f.light.position.z);f.beam.visible=$('#haze').checked;f.beam.material.color.set(f.light.color);}
+function refreshAllLights(){const all=objects.flatMap(o=>o.userData.fixtures||[]);for(const f of all)refreshFixture(f);const preferred=[...(selected?.userData.fixtures||[]),...all.filter(f=>!(selected?.userData.fixtures||[]).includes(f))];const budget=$('#lightShadow').value==='off'?0:2;all.forEach(f=>f.light.castShadow=false);preferred.slice(0,budget).forEach(f=>f.light.castShadow=true);syncLightTargets()}
+function syncLightTargets(){for(const o of objects)for(const f of o.userData.fixtures||[]){const wp=o.localToWorld(f.localTarget.clone());f.target.position.copy(wp);}}
+function addSpotBody(g,kind='profile',localY=0){const body=new THREE.Mesh(new THREE.CylinderGeometry(.17,.24,.42,20),mat('#c5d0dc'));body.position.y=localY;body.castShadow=true;g.add(body);const lens=new THREE.Mesh(new THREE.CircleGeometry(.15,24),new THREE.MeshBasicMaterial({color:'#fff0d6'}));lens.rotation.x=Math.PI/2;lens.position.set(0,localY-.215,0);g.add(lens);}
 function makeObject(type,name){let g=new THREE.Group(), color='#d5a45d';g.userData={type,name,color};
 if(type==='dancer'){const m=mat('#d6dbe2');const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.72,5,8),m);torso.position.y=1.15;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),mat('#e0b48d'));head.position.y=1.75;g.add(head);for(let x of [-.25,.25]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.75,8),m);leg.position.set(x,.42,0);g.add(leg);let arm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.7,8),m);arm.position.set(x*.0+Math.sign(x)*.34,1.25,0);arm.rotation.z=Math.sign(x)*-.35;g.add(arm)}color='#d6dbe2';}
 else if(type==='group'){for(let i=0;i<4;i++){const p=makeObject('dancer','Danser');p.position.set((i%2)*.9-.45,0,Math.floor(i/2)*.9-.45);g.add(p)}color='#d6dbe2';}
-else if(type==='spot'||type==='wash'){const body=new THREE.Mesh(new THREE.CylinderGeometry(.23,.32,.5,16),mat('#d8e0e8'));body.position.y=H-.7;g.add(body);const lamp=new THREE.Mesh(new THREE.ConeGeometry(type==='spot'?1.0:1.9,3,24,true),new THREE.MeshBasicMaterial({color:type==='spot'?'#f7dca6':'#b9d9ff',transparent:true,opacity:type==='spot'?.13:.09,side:THREE.DoubleSide,depthWrite:false}));lamp.position.y=H-2.4;lamp.rotation.x=Math.PI;g.add(lamp);color=type==='spot'?'#f7dca6':'#b9d9ff';}
+else if(['spot','fresnel','wash','floorSpot','moving'].includes(type)){
+ const isFloor=type==='floorSpot',mountY=isFloor?1.15:H-.42;addSpotBody(g,type,mountY);
+ const cfg=type==='wash'?{angle:58,power:24000,soft:.8,color:'#dceaff'}:type==='fresnel'?{angle:42,power:18000,soft:.72,color:'#fff0d6'}:type==='floorSpot'?{angle:24,power:8000,soft:.25,color:'#ffe0b0'}:type==='moving'?{angle:18,power:20000,soft:.22,color:'#e6edff'}:{angle:26,power:16000,soft:.3,color:'#fff0d6'};
+ const fx=addFixtureLight(g,{...cfg,ty:0,beamLength:Math.max(H,7)});fx.light.position.set(0,mountY,0);fx.beam.position.y=mountY-Math.max(H,7)/2;
+ color=cfg.color;
+ if(type==='moving'){const yoke=new THREE.Mesh(new THREE.TorusGeometry(.25,.035,8,24),mat('#8293a7'));yoke.position.y=mountY-.28;g.add(yoke);}
+}
+else if(type==='tower'){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,3.8,12),mat('#9aa8b8'));pole.position.y=1.9;g.add(pole);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,.8),mat('#4b5664'));base.position.y=.06;g.add(base);
+ for(let i=0;i<3;i++){const y=2.8+i*.55;addSpotBody(g,'profile',y);const fx=addFixtureLight(g,{angle:24,power:12000,soft:.35,color:['#fff0d6','#dceaff','#ffd6b0'][i],ty:0,beamLength:Math.max(H,7)});fx.light.position.y=y;fx.localTarget.set((i-1)*.8,0,-1.2);fx.beam.position.y=y-Math.max(H,7)/2;}
+ color='#9aa8b8';
+}
 else if(type==='cube'){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat(color));m.position.y=.5;m.castShadow=true;g.add(m)}
 else if(type==='platform'){const m=new THREE.Mesh(new THREE.BoxGeometry(2,.35,1.5),mat('#8996a5'));m.position.y=.175;m.castShadow=true;g.add(m);color='#8996a5'}
 else if(type==='wall'){const m=new THREE.Mesh(new THREE.BoxGeometry(3,3,.12),new THREE.MeshStandardMaterial({color:'#7d8c9d',transparent:true,opacity:.72}));m.position.y=1.5;g.add(m);color='#7d8c9d'}
 else if(type==='bar'){const m=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.12),mat('#f2d28d'));m.position.y=H-.4;g.add(m);color='#f2d28d'}
-g.userData.color=color;g.position.set((Math.random()-.5)*W*.45,0,(Math.random()-.5)*D*.45);objectGroup.add(g);objects.push(g);select(g);return g}
-function select(o){selected=o;document.querySelector('#objectLabel').textContent=o?o.userData.name:'Geen selectie';document.querySelector('#emptyProps').hidden=!!o;document.querySelector('#props').hidden=!o;if(o){$('#objName').value=o.userData.name;$('#objX').value=o.position.x.toFixed(2);$('#objY').value=o.position.y.toFixed(2);$('#objZ').value=o.position.z.toFixed(2);$('#objRot').value=THREE.MathUtils.radToDeg(o.rotation.y).toFixed(0);$('#objScale').value=o.scale.x.toFixed(2);$('#objColor').value=toHex(o.userData.color||'#ffffff')} }
+g.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});g.userData.color=color;g.position.set((Math.random()-.5)*W*.45,0,(Math.random()-.5)*D*.45);objectGroup.add(g);objects.push(g);select(g);refreshAllLights();return g}
+function select(o){selected=o;document.querySelector('#objectLabel').textContent=o?o.userData.name:'Geen selectie';document.querySelector('#emptyProps').hidden=!!o;document.querySelector('#props').hidden=!o;$('#selectionActions').hidden=!o;const fx=o?.userData.fixtures?.[0];$('#lightProps').hidden=!fx;if(o){$('#objName').value=o.userData.name;$('#objX').value=o.position.x.toFixed(2);$('#objY').value=o.position.y.toFixed(2);$('#objZ').value=o.position.z.toFixed(2);$('#objRot').value=THREE.MathUtils.radToDeg(o.rotation.y).toFixed(0);$('#objScale').value=o.scale.x.toFixed(2);$('#objColor').value=toHex(o.userData.color||'#ffffff');if(fx){$('#lightPower').value=fx.power;$('#lightAngle').value=fx.angle;$('#lightSoft').value=fx.soft*100;$('#lightColor').value=toHex(fx.light.color);$('#aimX').value=fx.localTarget.x.toFixed(1);$('#aimY').value=fx.localTarget.y.toFixed(1);$('#aimZ').value=fx.localTarget.z.toFixed(1);$('#powerReadout').textContent=Math.round(fx.power)+' lm (indicatief)';$('#angleReadout').textContent=Math.round(fx.angle)+'°';}}} 
 const $=s=>document.querySelector(s);
 function toHex(c){try{return '#'+new THREE.Color(c).getHexString()}catch{return '#ffffff'}}
 function syncProps(){if(!selected)return;$('#objName').value=selected.userData.name;$('#objX').value=selected.position.x.toFixed(2);$('#objY').value=selected.position.y.toFixed(2);$('#objZ').value=selected.position.z.toFixed(2);$('#objRot').value=THREE.MathUtils.radToDeg(selected.rotation.y).toFixed(0)}
-function applyProps(){if(!selected)return;selected.userData.name=$('#objName').value;selected.position.set(+$('#objX').value||0,+$('#objY').value||0,+$('#objZ').value||0);selected.rotation.y=THREE.MathUtils.degToRad(+$('#objRot').value||0);const s=Math.max(.1,+$('#objScale').value||1);selected.scale.setScalar(s);selected.userData.color=$('#objColor').value;selected.traverse(c=>{if(c.isMesh&&c.material&&c.material.color&&c.geometry.type!=='CapsuleGeometry')c.material.color.set(selected.userData.color)});syncProps();$('#objectLabel').textContent=selected.userData.name}
+function applyProps(){if(!selected)return;selected.userData.name=$('#objName').value;selected.position.set(+$('#objX').value||0,+$('#objY').value||0,+$('#objZ').value||0);selected.rotation.y=THREE.MathUtils.degToRad(+$('#objRot').value||0);const s=Math.max(.1,+$('#objScale').value||1);selected.scale.setScalar(s);selected.userData.color=$('#objColor').value;selected.traverse(c=>{if(c.isMesh&&c.material&&c.material.color&&c.geometry.type!=='CapsuleGeometry'&&!c.userData.isBeam)c.material.color.set(selected.userData.color)});refreshAllLights();syncProps();$('#objectLabel').textContent=selected.userData.name}
 ['objName','objX','objY','objZ','objRot','objScale','objColor'].forEach(id=>$('#'+id).addEventListener('change',applyProps));
-document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>makeObject(b.dataset.add,({dancer:'Danser',group:'Groep',spot:'Spot',wash:'Wash',cube:'Kubus',platform:'Platform',wall:'Doek / wand',bar:'LED-balk'})[b.dataset.add]));
+function editSelectedLight(){if(!selected?.userData.fixtures?.length)return;const fx=selected.userData.fixtures[0];fx.power=+$('#lightPower').value;fx.angle=+$('#lightAngle').value;fx.soft=+$('#lightSoft').value/100;fx.localTarget.set(+$('#aimX').value||0,+$('#aimY').value||0,+$('#aimZ').value||0);const temp=$('#lightTemp').value;if(temp!=='custom')$('#lightColor').value=kelvinColor(+temp);fx.light.color.set($('#lightColor').value);fx.beam.material.color.set($('#lightColor').value);$('#powerReadout').textContent=Math.round(fx.power)+' lm (indicatief)';$('#angleReadout').textContent=Math.round(fx.angle)+'°';refreshAllLights();}
+['lightPower','lightAngle','lightSoft','aimX','aimY','aimZ','lightColor','lightTemp'].forEach(id=>$('#'+id).addEventListener('input',editSelectedLight));$('#lightShadow').addEventListener('change',editSelectedLight);
+$('#haze').onchange=()=>{refreshAllLights();};
+$('#quickProps').onclick=()=>$('#side').classList.add('open');$('#quickDuplicate').onclick=()=>$('#duplicateBtn').click();$('#quickDelete').onclick=()=>$('#deleteBtn').click();
+
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>makeObject(b.dataset.add,({dancer:'Danser',group:'Groep',spot:'Profielspot',fresnel:'Fresnel',wash:'Wash',floorSpot:'Vloerspot',tower:'Lichttoren',moving:'Moving head',cube:'Kubus',platform:'Platform',wall:'Doek / wand',bar:'LED-balk'})[b.dataset.add]));
 $('#applyStage').onclick=()=>{W=Math.max(2,+$('#stageW').value||12);D=Math.max(2,+$('#stageD').value||10);H=Math.max(2,+$('#stageH').value||8);stageBuild()};
 function resize(){const r=viewport.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(viewport);resize();
 function setView(v){controls.target.set(0,1,0);if(v==='top')camera.position.set(0,Math.max(W,D)*1.6,.01);else if(v==='front')camera.position.set(0,Math.max(H,W)*.35,Math.max(W,D)*1.8);else if(v==='side')camera.position.set(Math.max(W,D)*1.8,Math.max(H,D)*.35,0);else camera.position.set(13,11,16);controls.update()}
@@ -151,8 +200,8 @@ canvas.addEventListener('pointermove',e=>{if(!drag)return;
  syncProps();captureFrame()});
 function endDrag(){if(drag){drag=null;controls.enabled=true}}canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
 canvas.addEventListener('click',e=>{if(pointerDown&&Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y)<5){setPointer(e);const h=raycaster.intersectObjects(objectGroup.children,true);if(!h.length)select(null)}});
-$('#duplicateBtn').onclick=()=>{if(!selected)return;const c=selected.clone(true);c.position.x+=.6;c.position.z+=.6;c.userData={...selected.userData,name:selected.userData.name+' kopie'};objectGroup.add(c);objects.push(c);select(c)};
-$('#deleteBtn').onclick=()=>{if(!selected)return;objectGroup.remove(selected);objects=objects.filter(o=>o!==selected);select(null)};
+$('#duplicateBtn').onclick=()=>{if(!selected)return;const src=selected,c=makeObject(src.userData.type,src.userData.name+' kopie');c.position.copy(src.position);c.position.x+=.6;c.position.z+=.6;c.rotation.copy(src.rotation);c.scale.copy(src.scale);if(src.userData.fixtures?.length){const sf=src.userData.fixtures[0],df=c.userData.fixtures?.[0];if(df){df.power=sf.power;df.angle=sf.angle;df.soft=sf.soft;df.localTarget.copy(sf.localTarget);df.light.color.copy(sf.light.color);refreshAllLights();}}select(c)};
+$('#deleteBtn').onclick=()=>{if(!selected)return;for(const f of selected.userData.fixtures||[]){scene.remove(f.target);f.beam.geometry.dispose();f.beam.material.dispose();}objectGroup.remove(selected);objects=objects.filter(o=>o!==selected);select(null)};
 $('#panelBtn').onclick=()=>$('#side').classList.toggle('open');$('#mobilePanel').onclick=()=>$('#side').classList.toggle('open');
 $('#audioBtn').onclick=()=>$('#fileAudio').click();$('#fileAudio').onchange=e=>{const f=e.target.files[0];if(f){$('#audio').src=URL.createObjectURL(f);$('#audioName').textContent=f.name}};
 function snapshot(t){return {t,items:objects.map(o=>({id:objects.indexOf(o),p:o.position.toArray(),r:o.rotation.y,s:o.scale.x}))}}
@@ -165,12 +214,12 @@ function updateTimeline(){$('#durationLabel').textContent='Opname: '+duration.to
 $('#play').onclick=()=>{if(!frames.length)return;playing=true;playStart=performance.now();playIndex=0;const audio=$('#audio');if(audio.src){audio.currentTime=0;audio.play().catch(()=>{});}$('#status').textContent='Afspelen'};
 $('#stop').onclick=()=>{playing=false;$('#audio').pause();$('#audio').currentTime=0;seek(0);$('#status').textContent='Klaar'};$('#rewind').onclick=()=>{playing=false;$('#audio').pause();seek(0)};
 $('#scrub').oninput=e=>{playing=false;seek(duration*(+e.target.value/1000))};
-function saveProject(){return {version:2,stage:{W,D,H},objects:objects.map(o=>({type:o.userData.type,name:o.userData.name,color:o.userData.color,p:o.position.toArray(),r:o.rotation.y,s:o.scale.x})),frames,duration}}
+function saveProject(){return {version:2,stage:{W,D,H},objects:objects.map(o=>({type:o.userData.type,name:o.userData.name,color:o.userData.color,p:o.position.toArray(),r:o.rotation.y,s:o.scale.x,fixtures:(o.userData.fixtures||[]).map(f=>({power:f.power,angle:f.angle,soft:f.soft,color:'#'+f.light.color.getHexString(),target:f.localTarget.toArray()}))})),frames,duration}}
 function download(data,name,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 function exportProject(){download(JSON.stringify(saveProject(),null,2),'stagespace-project.json','application/json')}
 $('#saveBtn').onclick=exportProject;$('#exportBtn').onclick=exportProject;$('#exportBottom').onclick=exportProject;
-$('#importBtn').onclick=()=>$('#fileProject').click();$('#fileProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());W=data.stage.W;D=data.stage.D;H=data.stage.H;$('#stageW').value=W;$('#stageD').value=D;$('#stageH').value=H;stageBuild();objectGroup.clear();objects=[];for(const x of data.objects){const o=makeObject(x.type,x.name);o.userData.color=x.color;o.position.fromArray(x.p);o.rotation.y=x.r;o.scale.setScalar(x.s)}frames=data.frames||[];duration=data.duration||0;updateTimeline();select(null)}catch(err){alert('Project kon niet worden geopend: '+err.message)}};
-function animate(now){requestAnimationFrame(animate);controls.update();if(playing&&frames.length){const t=(now-playStart)/1000;if(t>duration){playing=false;seek(duration)}else seek(t)}renderer.render(scene,camera)}requestAnimationFrame(animate);
+$('#importBtn').onclick=()=>$('#fileProject').click();$('#fileProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());W=data.stage.W;D=data.stage.D;H=data.stage.H;$('#stageW').value=W;$('#stageD').value=D;$('#stageH').value=H;stageBuild();objectGroup.clear();objects=[];for(const x of data.objects){const o=makeObject(x.type,x.name);o.userData.color=x.color;o.position.fromArray(x.p);o.rotation.y=x.r;o.scale.setScalar(x.s);(x.fixtures||[]).forEach((v,i)=>{const f=o.userData.fixtures?.[i];if(f){f.power=v.power;f.angle=v.angle;f.soft=v.soft;f.light.color.set(v.color);f.localTarget.fromArray(v.target);refreshFixture(f);}})}refreshAllLights();frames=data.frames||[];duration=data.duration||0;updateTimeline();select(null)}catch(err){alert('Project kon niet worden geopend: '+err.message)}};
+function animate(now){requestAnimationFrame(animate);controls.update();syncLightTargets();if(playing&&frames.length){const t=(now-playStart)/1000;if(t>duration){playing=false;seek(duration)}else seek(t)}renderer.render(scene,camera)}requestAnimationFrame(animate);
 window.addEventListener('keydown',e=>{if(e.key==='Delete')$('#deleteBtn').click();if(e.key==='Escape'){select(null);$('#side').classList.remove('open')}});
 // Werkmodi: toon alleen de bediening die op dat moment nodig is.
 const modeButtons=[...document.querySelectorAll('[data-mode]')];
