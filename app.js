@@ -31,6 +31,7 @@ const transform = new TransformControls(camera, renderer.domElement);
 transform.setTranslationSnap(0.1);
 transform.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; });
 transform.addEventListener('objectChange', () => {
+  if (selected) keepOnStage(selected);
   if (selected && selected.userData.kind === 'lamp') {
     const h = document.getElementById('pH');
     if (h) { h.value = selected.position.y; document.getElementById('vH').textContent = selected.position.y.toFixed(1) + ' m'; }
@@ -133,6 +134,14 @@ const makeBox = () => simpleItem(new THREE.BoxGeometry(1, 1, 1), 0x8a8f9c, 0.5, 
 const makePlatform = () => simpleItem(new THREE.BoxGeometry(2, 0.4, 2), 0x20242e, 0.2, 'platform', 'Podium');
 const makeScreen = () => simpleItem(new THREE.PlaneGeometry(3, 2), 0xf2f2f2, 1.5, 'screen', 'Scherm', { side: THREE.DoubleSide, roughness: 0.9 });
 const makeCylinder = () => simpleItem(new THREE.CylinderGeometry(0.3, 0.3, 2.2, 32), 0x9aa0ad, 1.1, 'cylinder', 'Zuil', { roughness: 0.4, metalness: 0.2 });
+
+function keepOnStage(g) {
+  if (g.userData.kind === 'lamp') return;
+  g.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(g);
+  if (bounds.min.y < 0) g.position.y -= bounds.min.y;
+  if (bounds.max.z > floorD / 2) g.position.z -= bounds.max.z - floorD / 2;
+}
 
 // ---------- Lampen ----------
 // Elk lamptype heeft eigen standaardwaarden die kloppen met de praktijk:
@@ -267,6 +276,7 @@ function addItem(kind, pos) {
   scene.add(g);
   if (g.userData.stand) scene.add(g.userData.stand);
   items.push(g);
+  keepOnStage(g);
   if (isLamp) applyLamp(g);
   select(g);
   return g;
@@ -307,6 +317,7 @@ function duplicateSelected() {
   if (!copy) return;
   copy.rotation.copy(src.rotation);
   copy.scale.copy(src.scale);
+  keepOnStage(copy);
   if (u.kind === 'lamp') {
     Object.assign(copy.userData.params, u.params);
     copy.userData.spot.target.position.copy(u.spot.target.position);
@@ -383,8 +394,8 @@ function bindProps() {
     $('pH').oninput = e => { selected.position.y = +e.target.value; $('vH').textContent = (+e.target.value).toFixed(1) + ' m'; };
     $('btnAim').onclick = () => { aimLamp(selected, new THREE.Vector3(0, 0.9, 0)); applyLamp(selected); };
   } else {
-    $('pRot').oninput = e => { selected.rotation.y = THREE.MathUtils.degToRad(+e.target.value); $('vRot').textContent = e.target.value + '°'; };
-    $('pSc').oninput = e => { selected.scale.setScalar(+e.target.value); $('vSc').textContent = (+e.target.value).toFixed(1) + 'x'; };
+    $('pRot').oninput = e => { selected.rotation.y = THREE.MathUtils.degToRad(+e.target.value); keepOnStage(selected); $('vRot').textContent = e.target.value + '°'; };
+    $('pSc').oninput = e => { selected.scale.setScalar(+e.target.value); keepOnStage(selected); $('vSc').textContent = (+e.target.value).toFixed(1) + 'x'; };
   }
 }
 
@@ -443,6 +454,7 @@ document.getElementById('btnHouse').onclick = e => {
 document.getElementById('floorSize').onchange = e => {
   const [w, d] = e.target.value.split('x').map(Number);
   floorW = w; floorD = d; buildRoom(); setView('free');
+  items.forEach(keepOnStage);
 };
 
 // ---------- Opslaan en laden ----------
@@ -485,6 +497,7 @@ document.getElementById('btnLoad').onclick = () => {
     if (!g) return;
     g.rotation.set(...s.rot);
     g.scale.setScalar(s.scale);
+    keepOnStage(g);
     if (s.params) { Object.assign(g.userData.params, s.params); }
     if (s.dist) g.userData.spot.target.position.set(0, 0, s.dist);
     if (s.params) applyLamp(g);
