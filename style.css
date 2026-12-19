@@ -54,7 +54,7 @@ button.danger { border-color: #4a2530; color: var(--danger); }
 .mobile-menu, .mobile-actions { display: none; }
 
 @media (max-width: 700px) {
-  html, body { overscroll-behavior: none; }
+  html, body { overscroll-behavior: none; touch-action: manipulation; }
   .topbar {
     height: 54px;
     padding: 0 10px;

@@ -407,7 +407,12 @@ function bindProps() {
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 let downPos = null;
-renderer.domElement.addEventListener('pointerdown', e => { downPos = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('pointerdown', e => {
+  downPos = [e.clientX, e.clientY];
+  renderer.domElement.setPointerCapture?.(e.pointerId);
+});
+renderer.domElement.addEventListener('pointercancel', () => { downPos = null; });
 renderer.domElement.addEventListener('pointerup', e => {
   if (!downPos) return;
   if (Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 4) return;
