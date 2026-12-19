@@ -34,6 +34,15 @@ button.danger { border-color: #4a2530; color: var(--danger); }
 .panel h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
 .group { display: grid; gap: 6px; margin-bottom: 18px; }
 .group .label { font-size: 12px; color: var(--accent2); margin-bottom: 2px; }
+.cue-field { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.cue-field input { min-width: 0; width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.cue-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cue-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cue-item { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 6px; padding: 8px; background: rgba(27,33,48,.75); border: 1px solid var(--line); border-radius: 8px; }
+.cue-item input { min-width: 0; width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.cue-item .cue-reorder { grid-column: 1 / -1; display: flex; gap: 4px; }
+.cue-item .cue-reorder button { flex: 1; padding: 6px; }
+.cue-item .cue-delete { color: var(--danger); }
 .hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
 .row { margin-bottom: 12px; }
 .row label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
@@ -97,12 +106,12 @@ button.danger { border-color: #4a2530; color: var(--danger); }
   .panel.mobile-open { transform: translateY(0); }
   .panel.left, .panel.right { width: auto; }
   .panel h3 { position: sticky; top: -12px; z-index: 1; margin: -12px -12px 10px; padding: 12px; background: #141821; }
-  .panel.left .group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel.left .group:not(.cue-group) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel button { min-height: 44px; }
 
   .mobile-actions {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     position: fixed;
     left: 0;
     right: 0;
