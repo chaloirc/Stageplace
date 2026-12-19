@@ -100,8 +100,12 @@ buildRoom();
 
 // ---------- Items ----------
 const items = [];
+const cues = [];
 let selected = null;
 let idCounter = 1;
+let nextCueId = 1;
+let cuePlaybackToken = 0;
+let isPlayingCues = false;
 const MAX_LAMPS = 10; // elke lamp met schaduw kost een textuur op de videokaart
 
 function makeDancer() {
@@ -142,6 +146,33 @@ function keepOnStage(g) {
   const bounds = new THREE.Box3().setFromObject(g);
   if (bounds.min.y < 0) g.position.y -= bounds.min.y;
   if (bounds.max.z > floorD / 2) g.position.z -= bounds.max.z - floorD / 2;
+}
+
+function setItemOpacity(g, opacity) {
+  const value = THREE.MathUtils.clamp(opacity, 0, 1);
+  g.userData.cueOpacity = value;
+  g.visible = value > 0.001;
+  const applyTo = root => root.traverse(object => {
+    if (!object.isMesh) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.forEach(material => {
+      if (!material) return;
+      if (material.userData.cueBaseOpacity === undefined) {
+        material.userData.cueBaseOpacity = material.opacity;
+        material.userData.cueBaseTransparent = material.transparent;
+        material.userData.cueBaseDepthWrite = material.depthWrite;
+      }
+      material.opacity = material.userData.cueBaseOpacity * value;
+      material.transparent = material.userData.cueBaseTransparent || value < 0.999;
+      material.depthWrite = value < 0.999 ? false : material.userData.cueBaseDepthWrite;
+    });
+  });
+  applyTo(g);
+  if (g.userData.stand) {
+    g.userData.stand.visible = value > 0.001;
+    applyTo(g.userData.stand);
+  }
+  if (g.userData.kind === 'lamp') applyLamp(g);
 }
 
 // ---------- Lampen ----------
@@ -229,7 +260,8 @@ function updateCone(g) {
   const radius = Math.tan(u.spot.angle) * len;
   u.cone.scale.set(radius, radius, len);
   u.cone.material.color.copy(u.spot.color);
-  u.cone.visible = u.params.on;
+  u.cone.material.opacity = 0.045 * (u.cueOpacity ?? 1);
+  u.cone.visible = u.params.on && (u.cueOpacity ?? 1) > 0.001;
 }
 
 function updateStand(g) {
@@ -241,7 +273,7 @@ function updateStand(g) {
   s.userData.pole.position.y = h / 2;
 }
 
-function lampCount() { return items.filter(g => g.userData.kind === 'lamp').length; }
+function lampCount() { return items.filter(g => g.visible && g.userData.kind === 'lamp').length; }
 
 function notify(msg) {
   const b = document.getElementById('propsBody');
@@ -250,7 +282,7 @@ function notify(msg) {
 }
 
 // ---------- Toevoegen, selecteren, verwijderen ----------
-function addItem(kind, pos) {
+function addItem(kind, pos, options = {}) {
   let g;
   if (kind === 'dancer') g = makeDancer();
   else if (kind === 'box') g = makeBox();
@@ -258,7 +290,7 @@ function addItem(kind, pos) {
   else if (kind === 'screen') g = makeScreen();
   else if (kind === 'cylinder') g = makeCylinder();
   else if (LAMP_TYPES[kind]) {
-    if (lampCount() >= MAX_LAMPS) { notify('Maximaal ' + MAX_LAMPS + ' lampen. Verwijder eerst een lamp.'); return null; }
+    if (lampCount() >= MAX_LAMPS && !options.allowOverLimit) { notify('Maximaal ' + MAX_LAMPS + ' lampen. Verwijder eerst een lamp.'); return null; }
     g = makeLamp(kind);
   } else return null;
 
@@ -279,7 +311,7 @@ function addItem(kind, pos) {
   items.push(g);
   keepOnStage(g);
   if (isLamp) applyLamp(g);
-  select(g);
+  if (!options.quiet) select(g);
   return g;
 }
 
@@ -304,7 +336,7 @@ function disposeItem(g) {
 }
 
 function removeSelected() {
-  if (!selected) return;
+  if (!selected || isPlayingCues) return;
   const g = selected;
   select(null);
   disposeItem(g);
@@ -312,7 +344,7 @@ function removeSelected() {
 }
 
 function duplicateSelected() {
-  if (!selected) return;
+  if (!selected || isPlayingCues) return;
   const u = selected.userData;
   const key = u.kind === 'lamp' ? u.lampType : u.kind;
   const p = selected.position.clone().add(new THREE.Vector3(0.8, 0, 0.8));
@@ -329,6 +361,305 @@ function duplicateSelected() {
   }
 }
 
+function itemKey(g) {
+  return g.userData.kind === 'lamp' ? g.userData.lampType : g.userData.kind;
+}
+
+function serializeItem(g, includeOpacity = true) {
+  const state = {
+    id: g.userData.id,
+    key: itemKey(g),
+    pos: g.position.toArray(),
+    rot: [g.rotation.x, g.rotation.y, g.rotation.z],
+    scale: g.scale.x,
+    params: g.userData.params ? { ...g.userData.params } : null,
+    dist: g.userData.spot ? g.userData.spot.target.position.z : null
+  };
+  if (includeOpacity) state.opacity = g.userData.cueOpacity ?? 1;
+  return state;
+}
+
+function restoreItemState(g, state) {
+  if (state.id !== undefined) {
+    g.userData.id = Number(state.id);
+    idCounter = Math.max(idCounter, g.userData.id + 1);
+  }
+  if (state.pos) g.position.fromArray(state.pos);
+  if (state.rot) g.rotation.set(...state.rot);
+  if (state.scale !== undefined) g.scale.setScalar(state.scale);
+  if (state.params && g.userData.params) Object.assign(g.userData.params, state.params);
+  if (state.dist !== null && state.dist !== undefined && g.userData.spot) {
+    g.userData.spot.target.position.set(0, 0, state.dist);
+  }
+  keepOnStage(g);
+  if (g.userData.kind === 'lamp') applyLamp(g);
+  if (state.opacity !== undefined) setItemOpacity(g, state.opacity);
+}
+
+function captureCueItems() {
+  return items
+    .filter(g => (g.userData.cueOpacity ?? 1) > 0.001)
+    .map(g => serializeItem(g, false));
+}
+
+function persistProjectForCues() {
+  try {
+    localStorage.setItem('lichtplan', serialize());
+    return true;
+  } catch (err) {
+    notify('Cue aangepast, maar browseropslag is niet beschikbaar. Gebruik Opslaan om een bestand te bewaren.');
+    return false;
+  }
+}
+
+function renderCueList() {
+  const list = document.getElementById('cueList');
+  list.replaceChildren();
+  if (!cues.length) {
+    const empty = document.createElement('li');
+    empty.className = 'hint';
+    empty.textContent = 'Nog geen cues. Stel de scène in en voeg deze toe.';
+    list.appendChild(empty);
+    return;
+  }
+
+  cues.forEach((cue, index) => {
+    const row = document.createElement('li');
+    row.className = 'cue-item';
+    row.dataset.cueId = cue.id;
+
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.maxLength = 60;
+    name.value = cue.name;
+    name.setAttribute('aria-label', `Naam cue ${index + 1}`);
+    name.disabled = isPlayingCues;
+    name.addEventListener('change', () => {
+      cue.name = name.value.trim() || `Cue ${index + 1}`;
+      name.value = cue.name;
+      persistProjectForCues();
+    });
+
+    const duration = document.createElement('input');
+    duration.type = 'number';
+    duration.min = '0.1';
+    duration.max = '120';
+    duration.step = '0.1';
+    duration.value = cue.duration;
+    duration.title = 'Overgangsduur in seconden';
+    duration.setAttribute('aria-label', `Overgangsduur cue ${index + 1} in seconden`);
+    duration.disabled = isPlayingCues;
+    duration.addEventListener('change', () => {
+      const value = Number(duration.value);
+      if (!Number.isFinite(value) || value < 0.1 || value > 120) {
+        duration.value = cue.duration;
+        notify('De overgangsduur moet tussen 0,1 en 120 seconden liggen.');
+        return;
+      }
+      cue.duration = value;
+      persistProjectForCues();
+    });
+
+    const controls = document.createElement('div');
+    controls.className = 'cue-reorder';
+    [
+      { text: '↑', label: 'Cue omhoog', action: () => moveCue(index, -1), disabled: index === 0 || isPlayingCues },
+      { text: '↓', label: 'Cue omlaag', action: () => moveCue(index, 1), disabled: index === cues.length - 1 || isPlayingCues },
+      { text: 'Verwijder', label: 'Cue verwijderen', action: () => deleteCue(cue.id), disabled: isPlayingCues, className: 'cue-delete' }
+    ].forEach(control => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = control.text;
+      button.setAttribute('aria-label', control.label);
+      button.disabled = control.disabled;
+      if (control.className) button.classList.add(control.className);
+      button.addEventListener('click', control.action);
+      controls.appendChild(button);
+    });
+
+    row.append(name, duration, controls);
+    list.appendChild(row);
+  });
+}
+
+function moveCue(index, direction) {
+  const target = index + direction;
+  if (target < 0 || target >= cues.length || isPlayingCues) return;
+  [cues[index], cues[target]] = [cues[target], cues[index]];
+  renderCueList();
+  persistProjectForCues();
+}
+
+function deleteCue(id) {
+  if (isPlayingCues) return;
+  const index = cues.findIndex(cue => cue.id === id);
+  if (index < 0) return;
+  cues.splice(index, 1);
+  renderCueList();
+  persistProjectForCues();
+}
+
+function addCue() {
+  const duration = Number(document.getElementById('cueDuration').value);
+  if (!Number.isFinite(duration) || duration < 0.1 || duration > 120) {
+    notify('De overgangsduur moet tussen 0,1 en 120 seconden liggen.');
+    return;
+  }
+  const nameInput = document.getElementById('cueName');
+  const name = nameInput.value.trim() || `Cue ${cues.length + 1}`;
+  cues.push({
+    id: nextCueId++,
+    name,
+    duration,
+    items: captureCueItems()
+  });
+  nameInput.value = '';
+  renderCueList();
+  persistProjectForCues();
+}
+
+function setCuePlaybackState(playing) {
+  isPlayingCues = playing;
+  document.getElementById('btnPlayCues').disabled = playing;
+  document.getElementById('btnStopCues').disabled = !playing;
+  document.getElementById('btnAddCue').disabled = playing;
+  document.getElementById('cueName').disabled = playing;
+  document.getElementById('cueDuration').disabled = playing;
+  document.querySelectorAll('.toolbar button, .toolbar select')
+    .forEach(control => { control.disabled = playing; });
+  document.querySelectorAll('.panel.left .add, #btnDelete, #btnDuplicate, .panel.right input, .panel.right button')
+    .forEach(control => { control.disabled = playing; });
+  transform.enabled = !playing;
+  if (playing) transform.detach();
+  else if (selected) transform.attach(selected);
+  renderCueList();
+}
+
+function ensureCueItemsExist() {
+  const knownIds = new Set(items.map(g => g.userData.id));
+  const firstStateById = new Map();
+  cues.forEach(cue => cue.items.forEach(state => {
+    if (!firstStateById.has(state.id)) firstStateById.set(state.id, state);
+  }));
+  firstStateById.forEach(state => {
+    if (knownIds.has(state.id)) return;
+    const g = addItem(state.key, new THREE.Vector3(...state.pos), { quiet: true, allowOverLimit: true });
+    if (!g) throw new Error(`Cue-object kon niet worden aangemaakt: ${state.key}`);
+    restoreItemState(g, state);
+    setItemOpacity(g, 0);
+    knownIds.add(state.id);
+  });
+}
+
+function transitionToCue(cue, token) {
+  const targets = new Map(cue.items.map(state => [state.id, state]));
+  const starts = items.map(g => {
+    const target = targets.get(g.userData.id);
+    const endRotation = target?.rot
+      ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...target.rot))
+      : g.quaternion.clone();
+    const params = g.userData.params ? { ...g.userData.params } : null;
+    const targetParams = target?.params ? { ...target.params } : params;
+    const startColor = params ? new THREE.Color(params.color) : null;
+    const endColor = targetParams ? new THREE.Color(targetParams.color) : null;
+    return {
+      g,
+      target,
+      position: g.position.clone(),
+      rotation: g.quaternion.clone(),
+      endRotation,
+      scale: g.scale.x,
+      opacity: g.userData.cueOpacity ?? 1,
+      endOpacity: target ? 1 : 0,
+      params,
+      targetParams,
+      startIntensity: params ? (params.on ? params.intensity : 0) : 0,
+      endIntensity: targetParams ? (targetParams.on ? targetParams.intensity : 0) : 0,
+      startColor,
+      endColor,
+      startDist: g.userData.spot ? g.userData.spot.target.position.z : 0,
+      endDist: target?.dist ?? (g.userData.spot ? g.userData.spot.target.position.z : 0)
+    };
+  });
+  const duration = cue.duration * 1000;
+
+  return new Promise(resolve => {
+    const startedAt = performance.now();
+    const frame = now => {
+      if (token !== cuePlaybackToken) {
+        resolve();
+        return;
+      }
+      const progress = duration === 0 ? 1 : Math.min((now - startedAt) / duration, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      starts.forEach(start => {
+        const { g, target } = start;
+        if (target?.pos) g.position.lerpVectors(start.position, new THREE.Vector3(...target.pos), eased);
+        if (target?.rot) g.quaternion.slerpQuaternions(start.rotation, start.endRotation, eased);
+        if (target?.scale !== undefined) g.scale.setScalar(THREE.MathUtils.lerp(start.scale, target.scale, eased));
+        if (start.params && start.targetParams) {
+          const p = g.userData.params;
+          p.on = true;
+          p.intensity = THREE.MathUtils.lerp(start.startIntensity, start.endIntensity, eased);
+          p.angle = THREE.MathUtils.lerp(start.params.angle, start.targetParams.angle, eased);
+          p.penumbra = THREE.MathUtils.lerp(start.params.penumbra, start.targetParams.penumbra, eased);
+          p.color = `#${start.startColor.clone().lerp(start.endColor, eased).getHexString()}`;
+          if (g.userData.spot) g.userData.spot.target.position.z = THREE.MathUtils.lerp(start.startDist, start.endDist, eased);
+          applyLamp(g);
+        }
+        setItemOpacity(g, THREE.MathUtils.lerp(start.opacity, start.endOpacity, eased));
+        keepOnStage(g);
+      });
+      if (progress < 1) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      starts.forEach(start => {
+        if (start.target?.params && start.g.userData.params) {
+          Object.assign(start.g.userData.params, start.target.params);
+          applyLamp(start.g);
+        }
+        setItemOpacity(start.g, start.endOpacity);
+        if (start.target) keepOnStage(start.g);
+      });
+      resolve();
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+async function playCueSequence() {
+  if (isPlayingCues) return;
+  if (!cues.length) {
+    notify('Voeg eerst minstens één cue toe.');
+    return;
+  }
+  const token = ++cuePlaybackToken;
+  try {
+    ensureCueItemsExist();
+    setCuePlaybackState(true);
+    for (let index = 0; index < cues.length; index++) {
+      if (token !== cuePlaybackToken) break;
+      document.getElementById('cueStatus').textContent = `Cue ${index + 1}/${cues.length}: ${cues[index].name}`;
+      await transitionToCue(cues[index], token);
+    }
+    if (token === cuePlaybackToken) {
+      setCuePlaybackState(false);
+      document.getElementById('cueStatus').textContent = 'Afspeellijst voltooid.';
+    }
+  } catch (err) {
+    if (token === cuePlaybackToken) setCuePlaybackState(false);
+    notify(`Cue afspelen mislukt: ${err.message}`);
+  }
+}
+
+function stopCueSequence() {
+  if (!isPlayingCues) return;
+  cuePlaybackToken++;
+  setCuePlaybackState(false);
+  document.getElementById('cueStatus').textContent = 'Afspelen gestopt.';
+}
+
 // ---------- Eigenschappen ----------
 const SWATCHES = [
   ['Warm wit', '#ffe2b8'], ['Neutraal wit', '#ffffff'], ['Koud wit', '#cfe3ff'],
@@ -338,10 +669,12 @@ const SWATCHES = [
 
 function applyLamp(g) {
   const u = g.userData, p = u.params;
-  u.spot.intensity = p.on ? p.intensity : 0;
+  const opacity = u.cueOpacity ?? 1;
+  u.spot.intensity = p.on ? p.intensity * opacity : 0;
   u.spot.angle = THREE.MathUtils.degToRad(p.angle);
   u.spot.penumbra = p.penumbra;
   u.spot.color.set(p.color);
+  u.lens.material.opacity = opacity;
   u.lens.material.color.set(p.color).multiplyScalar(p.on ? 1 : 0.15);
   updateCone(g);
 }
@@ -421,7 +754,10 @@ renderer.domElement.addEventListener('pointerup', e => {
   mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(mouse, camera);
   const meshes = [];
-  items.forEach(g => g.traverse(o => { if (o.isMesh && !o.userData.isCone) { o.userData.root = g; meshes.push(o); } }));
+  items.forEach(g => {
+    if (!g.visible) return;
+    g.traverse(o => { if (o.isMesh && !o.userData.isCone) { o.userData.root = g; meshes.push(o); } });
+  });
   const hit = raycaster.intersectObjects(meshes, false)[0];
   select(hit ? hit.object.userData.root : null);
 });
@@ -430,6 +766,10 @@ renderer.domElement.addEventListener('pointerup', e => {
 document.querySelectorAll('.add').forEach(b => b.onclick = () => addItem(b.dataset.add));
 document.getElementById('btnDelete').onclick = removeSelected;
 document.getElementById('btnDuplicate').onclick = duplicateSelected;
+document.getElementById('btnAddCue').onclick = addCue;
+document.getElementById('btnPlayCues').onclick = playCueSequence;
+document.getElementById('btnStopCues').onclick = stopCueSequence;
+renderCueList();
 
 const mobileMenu = document.getElementById('mobileMenu');
 const topbar = document.querySelector('.topbar');
@@ -440,6 +780,11 @@ mobileMenu.onclick = () => topbar.classList.toggle('menu-open');
 document.getElementById('mobileAdd').onclick = () => {
   leftPanel.classList.toggle('mobile-open');
   rightPanel.classList.remove('mobile-open');
+};
+document.getElementById('mobileCues').onclick = () => {
+  leftPanel.classList.add('mobile-open');
+  rightPanel.classList.remove('mobile-open');
+  document.querySelector('.cue-group').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 document.getElementById('mobileProps').onclick = () => {
   rightPanel.classList.toggle('mobile-open');
@@ -498,14 +843,8 @@ document.getElementById('floorSize').onchange = e => {
 function serialize() {
   return JSON.stringify({
     floor: document.getElementById('floorSize').value,
-    items: items.map(g => ({
-      key: g.userData.kind === 'lamp' ? g.userData.lampType : g.userData.kind,
-      pos: g.position.toArray(),
-      rot: [g.rotation.x, g.rotation.y, g.rotation.z],
-      scale: g.scale.x,
-      params: g.userData.params || null,
-      dist: g.userData.spot ? g.userData.spot.target.position.z : null
-    }))
+    items: items.map(g => serializeItem(g)),
+    cues: cues.map(cue => ({ ...cue, items: cue.items.map(state => ({ ...state })) }))
   });
 }
 
@@ -519,6 +858,7 @@ document.getElementById('btnSave').onclick = () => {
 };
 
 document.getElementById('btnLoad').onclick = () => {
+  stopCueSequence();
   let raw = null;
   try { raw = localStorage.getItem('lichtplan'); } catch (err) { /* geen toegang */ }
   if (!raw) { notify('Geen opgeslagen lichtplan gevonden in deze browser.'); return; }
@@ -526,19 +866,30 @@ document.getElementById('btnLoad').onclick = () => {
   select(null);
   items.slice().forEach(disposeItem);
   items.length = 0;
+  idCounter = 1;
   document.getElementById('floorSize').value = data.floor;
   const [w, d] = data.floor.split('x').map(Number);
   floorW = w; floorD = d; buildRoom();
   data.items.forEach(s => {
     const g = addItem(s.key, new THREE.Vector3(...s.pos));
     if (!g) return;
-    g.rotation.set(...s.rot);
-    g.scale.setScalar(s.scale);
-    keepOnStage(g);
-    if (s.params) { Object.assign(g.userData.params, s.params); }
-    if (s.dist) g.userData.spot.target.position.set(0, 0, s.dist);
-    if (s.params) applyLamp(g);
+    restoreItemState(g, s);
   });
+  cues.length = 0;
+  nextCueId = 1;
+  (Array.isArray(data.cues) ? data.cues : []).forEach(cue => {
+    if (!Array.isArray(cue.items)) return;
+    const id = Number(cue.id) || nextCueId;
+    const duration = Number(cue.duration);
+    cues.push({
+      id,
+      name: String(cue.name || `Cue ${cues.length + 1}`).slice(0, 60),
+      duration: Number.isFinite(duration) ? THREE.MathUtils.clamp(duration, 0.1, 120) : 3,
+      items: cue.items
+    });
+    nextCueId = Math.max(nextCueId, id + 1);
+  });
+  renderCueList();
   select(null);
 };
 
