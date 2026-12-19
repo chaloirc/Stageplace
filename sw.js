@@ -1,5 +1,5 @@
-const CACHE='stagespace-shell-v3';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+const CACHE='stagespace-shell-v4';
+const CORE=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon.svg','./sw.js'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',event=>{

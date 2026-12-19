@@ -29,6 +29,7 @@ orbit.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
 const transform = new TransformControls(camera, renderer.domElement);
 transform.setTranslationSnap(0.1);
+transform.setSize(window.innerWidth <= 700 ? 0.9 : 1);
 transform.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; });
 transform.addEventListener('objectChange', () => {
   if (selected) keepOnStage(selected);
@@ -290,6 +291,9 @@ function aimLamp(g, point) {
 function select(g) {
   selected = g;
   if (g) transform.attach(g); else transform.detach();
+  if (g && window.innerWidth <= 700) {
+    leftPanel?.classList.remove('mobile-open');
+  }
   renderProps();
 }
 
@@ -405,7 +409,7 @@ const mouse = new THREE.Vector2();
 let downPos = null;
 renderer.domElement.addEventListener('pointerdown', e => { downPos = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!downPos || e.button !== 0) return;
+  if (!downPos) return;
   if (Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 4) return;
   if (transform.dragging || transform.axis) return; // klik op de pijlen telt niet als selecteren
   const r = renderer.domElement.getBoundingClientRect();
@@ -421,6 +425,31 @@ renderer.domElement.addEventListener('pointerup', e => {
 document.querySelectorAll('.add').forEach(b => b.onclick = () => addItem(b.dataset.add));
 document.getElementById('btnDelete').onclick = removeSelected;
 document.getElementById('btnDuplicate').onclick = duplicateSelected;
+
+const mobileMenu = document.getElementById('mobileMenu');
+const topbar = document.querySelector('.topbar');
+const leftPanel = document.querySelector('.panel.left');
+const rightPanel = document.querySelector('.panel.right');
+
+mobileMenu.onclick = () => topbar.classList.toggle('menu-open');
+document.getElementById('mobileAdd').onclick = () => {
+  leftPanel.classList.toggle('mobile-open');
+  rightPanel.classList.remove('mobile-open');
+};
+document.getElementById('mobileProps').onclick = () => {
+  rightPanel.classList.toggle('mobile-open');
+  leftPanel.classList.remove('mobile-open');
+};
+document.getElementById('mobileMove').onclick = () => {
+  transform.setMode('translate');
+  document.getElementById('mobileMove').classList.add('active');
+  document.getElementById('mobileRotate').classList.remove('active');
+};
+document.getElementById('mobileRotate').onclick = () => {
+  transform.setMode('rotate');
+  document.getElementById('mobileRotate').classList.add('active');
+  document.getElementById('mobileMove').classList.remove('active');
+};
 
 window.addEventListener('keydown', e => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
@@ -443,6 +472,9 @@ function setView(v) {
 document.getElementById('viewFree').onclick = () => setView('free');
 document.getElementById('viewTop').onclick = () => setView('top');
 document.getElementById('viewAudience').onclick = () => setView('aud');
+document.querySelectorAll('.toolbar button').forEach(button => {
+  button.addEventListener('click', () => topbar.classList.remove('menu-open'));
+});
 
 document.getElementById('btnHouse').onclick = e => {
   houseOn = !houseOn;
@@ -543,6 +575,7 @@ function resize() {
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  transform.setSize(window.innerWidth <= 700 ? 0.9 : 1);
 }
 window.addEventListener('resize', resize);
 resize();
