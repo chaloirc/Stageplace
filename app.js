@@ -35,7 +35,6 @@ transform.addEventListener('objectChange', () => {
   if (selected && selected.userData.kind === 'lamp') {
     const h = document.getElementById('pH');
     if (h) { h.value = selected.position.y; document.getElementById('vH').textContent = selected.position.y.toFixed(1) + ' m'; }
-    syncLampDirectionControls(selected);
   }
 });
 scene.add(transform);
@@ -288,21 +287,6 @@ function aimLamp(g, point) {
   g.userData.spot.target.position.set(0, 0, Math.max(point.distanceTo(g.position), 1));
 }
 
-function syncLampDirectionControls(g) {
-  const yaw = document.getElementById('pLampYaw');
-  if (yaw) {
-    const degrees = Math.round(THREE.MathUtils.radToDeg(g.rotation.y));
-    yaw.value = degrees;
-    document.getElementById('vLampYaw').textContent = degrees + '°';
-  }
-  const pitch = document.getElementById('pLampPitch');
-  if (pitch) {
-    const degrees = Math.round(THREE.MathUtils.radToDeg(g.rotation.x));
-    pitch.value = degrees;
-    document.getElementById('vLampPitch').textContent = degrees + '°';
-  }
-}
-
 function select(g) {
   selected = g;
   if (g) transform.attach(g); else transform.detach();
@@ -383,10 +367,6 @@ function renderProps() {
         <div class="swatches">${SWATCHES.map(s => `<div class="swatch" title="${s[0]}" data-c="${s[1]}" style="background:${s[1]}"></div>`).join('')}</div></div>
       <div class="row"><label>Hoogte <span id="vH">${selected.position.y.toFixed(1)} m</span></label>
         <input type="range" id="pH" min="0.1" max="7" step="0.1" value="${selected.position.y}"></div>
-      <div class="row"><label>Horizontaal draaien <span id="vLampYaw">${Math.round(THREE.MathUtils.radToDeg(selected.rotation.y))}°</span></label>
-        <input type="range" id="pLampYaw" min="-180" max="180" step="1" value="${THREE.MathUtils.radToDeg(selected.rotation.y)}"></div>
-      <div class="row"><label>Verticaal richten <span id="vLampPitch">${Math.round(THREE.MathUtils.radToDeg(selected.rotation.x))}°</span></label>
-        <input type="range" id="pLampPitch" min="-90" max="90" step="1" value="${THREE.MathUtils.radToDeg(selected.rotation.x)}"></div>
       <div class="row"><button id="btnAim">Richt op midden van de vloer</button></div>`;
   } else {
     const deg = Math.round(THREE.MathUtils.radToDeg(selected.rotation.y));
@@ -412,19 +392,7 @@ function bindProps() {
     $('pCol').oninput = e => { p.color = e.target.value; applyLamp(selected); };
     document.querySelectorAll('.swatch').forEach(s => s.onclick = () => { p.color = s.dataset.c; $('pCol').value = p.color; applyLamp(selected); });
     $('pH').oninput = e => { selected.position.y = +e.target.value; $('vH').textContent = (+e.target.value).toFixed(1) + ' m'; };
-    $('pLampYaw').oninput = e => {
-      selected.rotation.y = THREE.MathUtils.degToRad(+e.target.value);
-      $('vLampYaw').textContent = e.target.value + '°';
-    };
-    $('pLampPitch').oninput = e => {
-      selected.rotation.x = THREE.MathUtils.degToRad(+e.target.value);
-      $('vLampPitch').textContent = e.target.value + '°';
-    };
-    $('btnAim').onclick = () => {
-      aimLamp(selected, new THREE.Vector3(0, 0.9, 0));
-      syncLampDirectionControls(selected);
-      applyLamp(selected);
-    };
+    $('btnAim').onclick = () => { aimLamp(selected, new THREE.Vector3(0, 0.9, 0)); applyLamp(selected); };
   } else {
     $('pRot').oninput = e => { selected.rotation.y = THREE.MathUtils.degToRad(+e.target.value); keepOnStage(selected); $('vRot').textContent = e.target.value + '°'; };
     $('pSc').oninput = e => { selected.scale.setScalar(+e.target.value); keepOnStage(selected); $('vSc').textContent = (+e.target.value).toFixed(1) + 'x'; };
